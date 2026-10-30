@@ -27,7 +27,7 @@ Ensure you have Python 3 and GTK 3 PyGObject bindings installed on your system.
 ### 1. Clone the Repository & Install Script
 
 ```bash
-git clone [https://codeberg.org/your-username/python-gtk-break-reminder.git](https://codeberg.org/your-username/python-gtk-break-reminder.git)
+git clone [https://codeberg.org/hrithik-c-a/python-gtk-break-reminder.git](https://codeberg.org/hrithik-c-a/python-gtk-break-reminder.git)
 cd python-gtk-break-reminder
 
 # Copy script to your user local bin directory
