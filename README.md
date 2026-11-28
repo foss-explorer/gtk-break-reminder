@@ -18,7 +18,7 @@ Ensure you have Python 3 and GTK 3 PyGObject bindings installed on your system.
 * **openSUSE:** `sudo zypper install python3-gobject gtk3`
 * **Fedora:** `sudo dnf install python3-gobject gtk3`
 * **Arch Linux:** `sudo pacman -S python-gobject gtk3`
-* **Debian/Ubuntu:** `sudo apt install python3-gi gi-typelib-Gtk-3.0`
+* **Debian/Ubuntu:** `sudo apt install python3-gi gir1.2-gtk-3.0`
 
 ---
 
