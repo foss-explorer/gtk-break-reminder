@@ -1,68 +1,81 @@
 # Python GTK Break Reminder
 
-A lightweight, distraction-free, strict full-screen break overlay for Linux desktop environments (optimized for GNOME/Wayland). Built in native GTK3 Python, it enforces screen breaks with zero background resource consumption by delegating scheduling entirely to `systemd` user timers.
+A lightweight GTK 3 break reminder for Wayland compositors that support
+GTK Layer Shell, including Sway. It displays a timed overlay and uses
+systemd user units to schedule breaks.
 
 ## Features
 
-- **Strict Full-Screen Overlay:** Covers all display outputs, grabs focus, and blocks escape hotkeys (`Esc`, `Alt+F4`).
-- **One-Time Postpone Button:** Allows a single 10-minute postponement per break cycle. Once used, subsequent break overlays become non-dismissable until the countdown finishes.
-- **Zero Idle Resource Usage:** Uses `systemd` user timers instead of persistent background polling daemons. Consumes **0 MB RAM** and **0% CPU** when inactive.
-- **Native GTK3 Integration:** Smooth performance without heavy Electron or WebKit dependencies.
+- **Wayland layer-shell overlay:** Anchors across the selected output.
+- **Timed breaks:** The overlay closes when its countdown finishes.
+- **Optional postponement:** The button schedules a break for 10 minutes
+  later. Postponement state is stored locally for the current cycle.
+- **systemd scheduling:** Uses a user timer rather than a continuously
+  running reminder daemon.
+- **GTK 3 and Python:** Uses native GTK bindings.
 
----
+> **Limitations:** This is a break reminder, not a secure screen lock.
+> It consumes key events delivered to its window, but cannot reliably
+> prevent switching workspaces, using compositor shortcuts, or otherwise
+> dismissing or bypassing the overlay. Layer-shell overlays are not
+> guaranteed to cover every display unless the program creates a surface
+> for each output.
+
+## Compatibility
+
+Requires a Wayland compositor that supports the layer-shell protocol.
+Sway is supported. GNOME on Wayland and X11 are not supported by
+GTK Layer Shell. Other compositors may or may not support the protocol.
 
 ## Prerequisites
 
-Ensure you have Python 3 and GTK 3 PyGObject bindings installed on your system.
+Install Python 3, GTK 3, PyGObject, GTK Layer Shell, and its
+GObject-introspection bindings. Package names differ between
+distributions.
 
-* **openSUSE:** `sudo zypper install python3-gobject gtk3`
-* **Fedora:** `sudo dnf install python3-gobject gtk3`
-* **Arch Linux:** `sudo pacman -S python-gobject gtk3`
-* **Debian/Ubuntu:** `sudo apt install python3-gi gir1.2-gtk-3.0`
+On Debian, for example:
 
----
+```bash
+sudo apt install python3-gi gir1.2-gtk-3.0 gir1.2-gtklayershell-0.1
+```
 
 ## Installation
 
-### 1. Clone the Repository & Install Script
+### 1. Clone the repository and install the script
 
 ```bash
-git clone [https://codeberg.org/hrithik-c-a/python-gtk-break-reminder.git](https://codeberg.org/hrithik-c-a/python-gtk-break-reminder.git)
+git clone https://codeberg.org/hrithik-c-a/python-gtk-break-reminder.git
 cd python-gtk-break-reminder
 
-# Copy script to your user local bin directory
 mkdir -p ~/.local/bin
-cp break-overlay.py ~/.local/bin/break-overlay.py
-chmod +x ~/.local/bin/break-overlay.py
-
+install -m 755 break-overlay.py ~/.local/bin/break-overlay.py
 ```
 
-### 2. Set Up Systemd User Automation
+### 2. Set up systemd user automation
 
-Configure the break interval (default: **5-minute break every 40 minutes**).
+The example below schedules a 5-minute break every 40 minutes.
 
-#### A. Create the Systemd Service File
+#### Create the service file
 
 ```bash
 mkdir -p ~/.config/systemd/user
 
-cat << 'EOF' > ~/.config/systemd/user/strict-break.service
+cat > ~/.config/systemd/user/strict-break.service <<'EOF'
 [Unit]
-Description=Strict Fullscreen Break Overlay
+Description=GTK Break Reminder
 
 [Service]
 Type=simple
 ExecStart=/usr/bin/python3 %h/.local/bin/break-overlay.py 300
 EOF
-
 ```
 
-#### B. Create the Systemd Timer File
+#### Create the timer file
 
 ```bash
-cat << 'EOF' > ~/.config/systemd/user/strict-break.timer
+cat > ~/.config/systemd/user/strict-break.timer <<'EOF'
 [Unit]
-Description=Trigger Strict Break Overlay Every 40 Minutes
+Description=Schedule GTK Break Reminder
 
 [Timer]
 OnActiveSec=40min
@@ -71,52 +84,49 @@ OnUnitActiveSec=40min
 [Install]
 WantedBy=timers.target
 EOF
-
 ```
 
-#### C. Enable and Start the Timer
+#### Enable and start the timer
 
 ```bash
 systemctl --user daemon-reload
 systemctl --user enable --now strict-break.timer
-
 ```
 
----
+## Management and usage
 
-## Management & Usage Commands
+Check the next scheduled break:
 
-* **Check Next Scheduled Break:**
 ```bash
 systemctl --user list-timers strict-break.timer
-
 ```
 
+Test the overlay manually for 60 seconds:
 
-* **Manually Test Break Overlay (e.g., 60 Seconds Test):**
 ```bash
-~/.local/bin/break-overlay.py 60
-
+GDK_BACKEND=wayland ~/.local/bin/break-overlay.py 60
 ```
 
+Pause the timer:
 
-* **Temporarily Pause Timer (e.g., During Presentations/Meetings):**
 ```bash
 systemctl --user stop strict-break.timer
-
 ```
 
+Resume the timer:
 
-* **Resume Timer:**
 ```bash
 systemctl --user start strict-break.timer
-
 ```
 
+Check service status and logs:
 
-
----
+```bash
+systemctl --user status strict-break.service
+journalctl --user -u strict-break.service
+```
 
 ## License
 
-This project is licensed under the **GNU General Public License v3.0 or later** (`GPL-3.0-or-later`).
+This project is licensed under the GNU General Public License v3.0 or later
+(`GPL-3.0-or-later`).

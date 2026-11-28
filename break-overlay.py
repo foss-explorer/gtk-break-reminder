@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-import sys
 import os
+import sys
+
 import gi
-gi.require_version('Gtk', '3.0')
-from gi.repository import Gtk, Gdk, GLib
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+gi.require_version("GtkLayerShell", "0.1")
+
+from gi.repository import Gdk, GLib, Gtk, GtkLayerShell
 
 STATE_FILE = os.path.expanduser("~/.cache/break_overlay_postponed.state")
+
 
 class BreakOverlay(Gtk.Window):
     def __init__(self, duration_seconds):
@@ -13,12 +19,20 @@ class BreakOverlay(Gtk.Window):
         self.remaining = duration_seconds
         self.postponed = os.path.exists(STATE_FILE)
 
-        # Fullscreen & Window Flags
-        self.fullscreen()
-        self.set_keep_above(True)
-        self.set_decorated(False)
-        self.set_skip_taskbar_hint(True)
-        self.set_skip_pager_hint(True)
+        # Wayland layer-shell overlay, stretched across the output
+        GtkLayerShell.init_for_window(self)
+        GtkLayerShell.set_layer(self, GtkLayerShell.Layer.OVERLAY)
+        for edge in (
+            GtkLayerShell.Edge.TOP,
+            GtkLayerShell.Edge.BOTTOM,
+            GtkLayerShell.Edge.LEFT,
+            GtkLayerShell.Edge.RIGHT,
+        ):
+            GtkLayerShell.set_anchor(self, edge, True)
+
+        # Keep the window's own key handler usable.
+        # GtkLayerShell.set_keyboard_interactivity(self, True)
+        GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.EXCLUSIVE)
 
         # Styling
         css = b"""
@@ -81,7 +95,7 @@ class BreakOverlay(Gtk.Window):
 
         # Intercept inputs
         self.connect("key-press-event", self.on_key_press)
-        
+
         # Start Countdown Timer
         GLib.timeout_add_seconds(1, self.update_timer)
 
@@ -102,18 +116,21 @@ class BreakOverlay(Gtk.Window):
 
     def on_postpone_clicked(self, widget):
         # Record that postpone was used for this cycle
-        with open(STATE_FILE, 'w') as f:
+        with open(STATE_FILE, "w") as f:
             f.write("postponed")
-        
+
         # Schedule next break trigger in 10 minutes (600 seconds)
-        os.system("systemd-run --user --on-active=10m ~/.local/bin/break-overlay.py 300")
-        
+        os.system(
+            "systemd-run --user --on-active=10m ~/.local/bin/break-overlay.py 300"
+        )
+
         # Close current overlay
         Gtk.main_quit()
 
     def on_key_press(self, widget, event):
         # Block escape / closing hotkeys
         return True
+
 
 if __name__ == "__main__":
     duration = int(sys.argv[1]) if len(sys.argv) > 1 else 300
