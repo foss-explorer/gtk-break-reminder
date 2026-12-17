@@ -79,7 +79,7 @@ Description=Schedule GTK Break Reminder
 
 [Timer]
 OnActiveSec=40min
-OnUnitActiveSec=40min
+OnUnitActiveSec=50min
 
 [Install]
 WantedBy=timers.target
